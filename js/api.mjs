@@ -1,6 +1,6 @@
 // Home Inventory: calls to the server (relative paths, so no port is written here) and the picture preparation.
 const HDR = { "Content-Type": "application/json", "x-home-inventory-app": "1" };
-export const profile = new URLSearchParams(location.search).get("profile") || "main";
+export const profile = new URLSearchParams(location.search).get("profile") || await fetch("api/profiles").then((r) => r.json()).then((j) => j.default || "main").catch(() => "main");
 const Q = (extra = "") => `profile=${encodeURIComponent(profile)}${extra ? "&" + extra : ""}`;
 
 /** @param {string} method @param {string} path path after "api/" with an optional query @param {unknown} [body] */

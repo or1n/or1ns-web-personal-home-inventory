@@ -5,6 +5,7 @@ import { toast, initFeedback } from "/shared/js/feedback.mjs";
 import { startLoad } from "/shared/js/loader.mjs";
 import { emptyState, errorBanner } from "/shared/js/data-states.mjs";
 import { qrMatrix, qrPath } from "/shared/js/qr.mjs";
+import { roomView } from "./room3d.mjs";
 import { call, profile, photoUrl, getProfiles, makeProfile, uploadPhoto } from "./api.mjs";
 
 /** @param {string} s @returns {any} */
@@ -13,8 +14,8 @@ const KIND = { room: "⌂", furniture: "▦", container: "▢" };
 const KIND_NAME = { room: "Room", furniture: "Furniture", container: "Container" };
 const LABEL = { room: "room", furniture: "furniture", container: "box" };
 
-/** @type {{ tab: string, nodes: any[], itemsTotal: number, sel: string | null, detail: any, picked: Set<string>, edit: any, q: string, results: any[] | null, misplaced: any[] | null, suggest: any[], labelFor: string | null, error: any }} */
-const S = { tab: "places", nodes: [], itemsTotal: 0, sel: null, detail: null, picked: new Set(), edit: null, q: "", results: null, misplaced: null, suggest: [], labelFor: null, error: null };
+/** @type {{ tab: string, nodes: any[], itemsTotal: number, sel: string | null, detail: any, picked: Set<string>, edit: any, q: string, results: any[] | null, misplaced: any[] | null, suggest: any[], labelFor: string | null, error: any, room: string | null, rot: number }} */
+const S = { tab: "places", nodes: [], itemsTotal: 0, sel: null, detail: null, picked: new Set(), edit: null, q: "", results: null, misplaced: null, suggest: [], labelFor: null, error: null, room: null, rot: -35 };
 const by = () => new Map(S.nodes.map((n) => [n.id, n]));
 const status = (t) => { const el = $("#status"); if (el) el.textContent = t; };
 const timers = /** @type {Record<string, any>} */ ({});
@@ -52,7 +53,7 @@ async function select(id, tab = "places") {
 }
 const boxUrl = (id) => { const u = new URL(location.href); u.searchParams.set("box", id); return u.pathname + u.search; };
 /** The address a QR label points at: this page with ?box=<id> (and the profile). */
-const labelAddress = (id) => { const u = new URL(location.origin + location.pathname); u.searchParams.set("box", id); if (profile !== "main") u.searchParams.set("profile", profile); return u.href; };
+const labelAddress = (id) => { const u = new URL(location.origin + location.pathname); u.searchParams.set("box", id); u.searchParams.set("profile", profile); return u.href; };
 
 // ---- search --------------------------------------------------------------------------------------
 function onSearch(e) {
@@ -235,18 +236,19 @@ function labelsView() {
     ${list.length ? html`<div class="label-sheet">${list.map(labelCard)}</div>` : emptyState({ kind: "none", what: "boxes", hint: "Add furniture or boxes first." })}</section>`;
 }
 
-function futureView() {
-  const rooms = S.nodes.filter((n) => n.kind === "room");
-  return html`<section class="tile soon" aria-label="3D room view (planned)"><h2>3D room view <span class="badge badge--warn soon__badge">planned, not built yet</span></h2>
-    <p class="small muted">Later: a 3D model of each room with boxes you can click, opening the same place page as the tree. Nothing here works yet; the places and things you enter now are what it will show. The grid below is only a preview of the rooms it will start from.</p>
-    <div class="room3d" aria-hidden="true">${rooms.map((r) => html`<div class="room3d__cell">⌂ ${r.name}<div class="small">${r.total} things</div></div>`)}</div></section>`;
+function roomsView() {
+  const first = S.nodes.filter((n) => n.kind === "room").sort((a, b) => b.total - a.total)[0];
+  return html`<section class="tile" aria-label="3D room view"><h2>3D room view</h2>${roomView({
+    nodes: S.nodes, roomId: S.room ?? first?.id ?? null, rot: S.rot, selected: S.sel,
+    onRoom: (id) => { S.room = id; render(); }, onRot: (d) => { S.rot = Math.round(d); render(); }, onPick: (id) => select(id, "3d"),
+  })}</section>`;
 }
 
 function render() {
   const app = $("#app");
   const printing = S.tab === "labels" || !!S.labelFor;
   const labelNode = S.labelFor ? S.nodes.find((n) => n.id === S.labelFor) : null;
-  const tabs = [["places", "Places"], ["sorter", "Chest sorter"], ["labels", "Labels"], ["3d", "3D view (planned)"]];
+  const tabs = [["places", "Places"], ["sorter", "Chest sorter"], ["labels", "Labels"], ["3d", "3D view"]];
   draw(html`
     <section class="tile no-print"><div class="row row--center"><label class="field grow"><span class="field__label">Where is my…?</span><input id="q" class="input" type="search" placeholder="Type a thing or a place: charger, tool box, passport…" .value=${S.q} @input=${onSearch} autocomplete="off"></label>
       <div class="tabs-bar" role="group" aria-label="Views">${tabs.map(([k, n]) => html`<button class="btn btn--sm" type="button" aria-pressed=${S.tab === k ? "true" : "false"} @click=${async () => { S.tab = k; if (k === "sorter" && !S.misplaced) await refresh({ sorter: true }); else render(); }}>${n}</button>`)}</div></div>
@@ -257,13 +259,13 @@ function render() {
     ${S.tab === "places" ? html`<div class="layout ${labelNode ? "no-print" : ""}">${treeView()}<div class="stack-lg">${S.edit ? formView() : detailView()}</div></div>` : nothing}
     ${S.tab === "sorter" ? sorterView() : nothing}
     ${S.tab === "labels" ? labelsView() : nothing}
-    ${S.tab === "3d" ? futureView() : nothing}`, app);
+    ${S.tab === "3d" ? roomsView() : nothing}${S.tab === "3d" && S.detail ? html`<div class="stack-lg">${detailView()}</div>` : nothing}`, app);
 }
 
 // ---- start ---------------------------------------------------------------------------------------
 async function drawProfiles() {
   const pick = /** @type {HTMLSelectElement} */ ($("#profile-pick"));
-  const go = (name) => { const u = new URL(location.href); u.searchParams.delete("box"); if (name === "main") u.searchParams.delete("profile"); else u.searchParams.set("profile", name); location.href = u.href; };
+  const go = (name) => { const u = new URL(location.href); u.searchParams.delete("box"); u.searchParams.set("profile", name); location.href = u.href; };
   try { const names = await getProfiles(); fresh(html`${names.map((n) => html`<option value=${n} ?selected=${n === profile}>${n}</option>`)}`, pick); } catch { /* the picker stays empty */ }
   pick.addEventListener("change", () => go(pick.value));
   $("#profile-new").addEventListener("click", async () => {

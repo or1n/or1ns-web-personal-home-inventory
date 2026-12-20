@@ -45,10 +45,7 @@
 .results { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .result { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; padding: .35rem .5rem; border: 1px solid var(--border, #8883); border-radius: 8px; }
 .path { font-size: .85rem; opacity: .8; overflow-wrap: anywhere; }
-.soon { border-style: dashed; }
-.soon__badge { text-transform: uppercase; letter-spacing: .06em; font-size: .7rem; }
-.room3d { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .5rem; opacity: .55; }
-.room3d__cell { border: 1px dashed var(--border, #8886); border-radius: 8px; padding: 1.2rem .5rem; text-align: center; }
+
 
 /* Label: shown on screen as a card, and alone on paper. */
 .label { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; align-items: center; padding: .8rem; border: 2px solid #000; border-radius: 8px; background: #fff; color: #000; break-inside: avoid; }
@@ -63,3 +60,21 @@
   .only-print { display: block; }
   .label-sheet { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* 3D room view: CSS 3D transforms only. One grid unit is --u. */
+.scene { --u: 2.1rem; perspective: 70rem; min-height: 24rem; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--border, #8883); border-radius: 10px; cursor: grab; touch-action: pan-y; }
+.floor { position: relative; width: calc(var(--w) * var(--u)); height: calc(var(--d) * var(--u)); transform-style: preserve-3d; transform: rotateX(58deg) rotateZ(var(--rot, -35deg)); background: color-mix(in srgb, currentColor 7%, transparent); outline: 2px solid color-mix(in srgb, currentColor 30%, transparent); margin: 5rem 0; }
+.cube { --c: var(--accent, #4aa3ff); position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--bw) * var(--u)); height: calc(var(--bd) * var(--u)); padding: 0; border: 0; background: none; color: inherit; transform-style: preserve-3d; transform: translateZ(calc(var(--z) * var(--u))); cursor: pointer; }
+.cube--furniture { --c: #6d7f99; }
+.cube--container { --c: #d98a3d; }
+.cube.is-picked { --c: #4ade80; }
+.face { position: absolute; display: block; background: var(--c); border: 1px solid #0007; box-sizing: border-box; }
+.face--top { inset: 0; transform: translateZ(calc(var(--bh) * var(--u))); filter: brightness(1.15); display: grid; place-items: center; }
+.face--front, .face--back { left: 0; width: 100%; height: calc(var(--bh) * var(--u)); transform-origin: top; transform: rotateX(90deg); }
+.face--front { top: 100%; filter: brightness(.85); }
+.face--back { top: 0; filter: brightness(.6); }
+.face--left, .face--right { top: 0; height: 100%; width: calc(var(--bh) * var(--u)); transform-origin: left; transform: rotateY(-90deg); }
+.face--left { left: 0; filter: brightness(.7); }
+.face--right { left: 100%; filter: brightness(.95); }
+.face__name { font-size: .6rem; line-height: 1; color: #fff; text-shadow: 0 0 2px #000; padding: 1px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; pointer-events: none; }
+.cube:hover, .cube:focus-visible { outline: 2px solid #fff; }

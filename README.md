@@ -21,7 +21,7 @@
 
 ![Home Inventory with the example home](docs/screenshots/00-app.png)
 
-All screenshots use the built-in example profile "jane-doe": a made-up flat with invented things. Open it with `?profile=jane-doe`; "+ Profile" makes your own.
+All screenshots use the built-in example profile "jane-doe": a made-up flat with invented things. It opens by default on a fresh clone; "+ Profile" makes your own.
 
 **Stack.** Front end: plain ES modules drawn with lit-html (Trusted Types and a strict CSP, no inline styles), flat non-pixel theme. Back end: the Personal suite server (Node 26, `node:http`) on port 8780, saving to a versioned local JSON file.
 
@@ -56,16 +56,16 @@ A label per box with a QR code that opens the page on that box, ready to print (
 
 <img src="docs/screenshots/f3-qr-labels.png" width="900" alt="QR labels">
 
-### 3D room view (planned)
-Marked as not built yet in the page. It will show each room in 3D with boxes you can click.
+### 3D room view
+Each room drawn as blocks: furniture stands on the floor, boxes sit on top of what holds them and nested boxes stack. Turn it with the buttons, the arrow keys or by dragging; click a block to open its place page. Plain CSS 3D transforms, no libraries and no canvas; the blocks are real buttons, so the keyboard and screen readers work. The layout rules are in `js/layout3d.mjs` and tested.
 
-<img src="docs/screenshots/f5-3d-planned.png" width="900" alt="3D view placeholder">
+<img src="docs/screenshots/f5-3d-view.png" width="900" alt="3D room view of the study">
 
 ### Photos
 PNG, JPEG or WebP, up to 2 MB. The type is read from the file's first bytes, not from what the browser says; larger pictures are made smaller in the browser first. Pictures nobody uses any more are removed.
 
-### Profiles
-Each profile keeps its own home. "main" is your own data; `?profile=<name>` or the picker switches.
+### Profiles and your own data
+A fresh clone needs no real data: with no home saved yet the page opens the example profile **jane-doe** (a made-up flat with invented things, shipped in the code). "+ Profile" makes your own; `?profile=<name>` opens a profile directly (`?profile=main` is the first profile you save into). Your own homes and photos are saved in the Personal user data folder on your computer (outside this repository, `data/` is git-ignored) and are never part of the repo; a test (`tests/profile-guard.test.mjs`) fails if a tracked file looks like saved profile data.
 
 ## How it works and how it is coded
 - **Rules without a server or a screen.** `lib/model.mjs` holds the tree rules (no loops, furniture never inside a box), search, move and the sorter, tested alone (`tests/model.test.mjs`).
@@ -74,7 +74,7 @@ Each profile keeps its own home. "main" is your own data; `?profile=<name>` or t
 - **No build step, no packages:** lit-html through `shared/js/view.mjs`, the shared loader (ring, percent, time left, what it is reading) and data states, `css/home-inventory.css` for what shared does not have.
 
 ## Run
-Part of the Personal suite (port 8780): the Personal tray or `personal/tray/Start Personal.cmd`. `node server.mjs` on its own only prints where to go.
+Needs Node 26 and the web-apps monorepo (the shared UI library). Part of the Personal suite (port 8780): the Personal tray or `personal/tray/Start Personal.cmd`, then open http://localhost:8780/home-inventory/. `node server.mjs` on its own only prints where to go.
 
 ## Tests
 `npm test` (`tests/`), or `node scripts/test-all.mjs` from `web-apps` for everything.
