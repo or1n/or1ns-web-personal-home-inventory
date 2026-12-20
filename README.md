@@ -25,6 +25,8 @@ All screenshots use the built-in example profile "jane-doe": a made-up flat with
 
 **Stack.** Front end: plain ES modules drawn with lit-html (Trusted Types and a strict CSP, no inline styles), flat non-pixel theme. Back end: the Personal suite server (Node 26, `node:http`) on port 8780, saving to a versioned local JSON file.
 
+**Coding methods.** A place tree with counts that include nested places, search that matches every word, QR labels drawn in the browser and a versioned JSON file per profile; opens through the suite loader.
+
 <!-- showcase:end -->
 
 Know where everything is without searching. Open http://localhost:8780/home-inventory/ (the Personal suite; `Start Home Inventory.cmd` starts it).
