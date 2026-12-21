@@ -84,3 +84,5 @@ Writes need the `x-home-inventory-app` header and a local Origin; static files c
 
 ## License
 Attribution License (custom), see `LICENSE`.
+
+Layout: page width and breakpoints come from the shared library; the app sets no width of its own.

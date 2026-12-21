@@ -1,5 +1,5 @@
 /* Home Inventory: only what is its own; buttons, fields, tabs, badges and tiles come from the shared design system. */
-.stack-lg { display: grid; gap: var(--space-3, 1rem); padding: var(--space-3, 1rem); max-width: 84rem; margin: 0 auto; min-width: 0; }
+.stack-lg { display: grid; gap: var(--space-3, 1rem); padding: var(--space-3, 1rem); min-width: 0; }
 .tile { border: var(--border-w, 1px) solid var(--border, #8884); border-radius: var(--radius, 8px); padding: var(--space-3, 1rem); background: var(--surface, transparent); min-width: 0; }
 .tile h2, .tile h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }

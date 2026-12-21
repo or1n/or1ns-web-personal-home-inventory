@@ -1,0 +1,14 @@
+{
+  "title": "Home inventory: how it works",
+  "subtitle": "A page, a route table that checks every input, and two stores on this PC",
+  "alt": "The Home inventory page talks to a route table that checks every input and writes home-inventory.json and a photos folder.",
+  "columns": [
+    { "title": "Page", "nodes": [ { "id": "page", "title": "Page (lit-html)", "role": "component", "row": 1, "lines": ["tree, search, labels"] } ] },
+    { "title": "Server", "nodes": [ { "id": "routes", "title": "Route table", "role": "process", "row": 1, "lines": ["checks every input"] } ] },
+    { "title": "Stored on this PC", "nodes": [
+      { "id": "json", "title": "home-inventory.json", "role": "store", "row": 0, "lines": ["versioned, atomic write"] },
+      { "id": "photos", "title": "photos folder", "role": "store", "row": 2, "lines": ["PNG, JPEG, WebP, 2 MB"] }
+    ] }
+  ],
+  "edges": [ { "from": "page", "to": "routes" }, { "from": "routes", "to": "json" }, { "from": "routes", "to": "photos" } ]
+}
