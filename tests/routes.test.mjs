@@ -21,7 +21,12 @@ before(async () => {
   server = createServer((req, res) => handler(req, res));
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
   base = `http://127.0.0.1:${server.address().port}`;
-  await new Promise((ok) => setTimeout(ok, 300));   // the example profile is written in the background
+  // the example profile is written in the background: wait until it is listed (up to 10 s), not a fixed pause
+  for (let i = 0; i < 100; i++) {
+    const r = await fetch(`${base}/api/profiles`, { headers: H }).then((x) => x.json()).catch(() => null);
+    if (r && Array.isArray(r.profiles) && r.profiles.includes("jane-doe")) break;
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
 });
 after(() => { server.close(); rmSync(dir, { recursive: true, force: true }); });
 
