@@ -39,6 +39,12 @@ Home Inventory: rooms and things of the demo profile jane-doe.
 
 <img src="docs/screenshots/home-inventory.png" width="900" alt="Home Inventory">
 
+Wide screens: the same page at 1440 and 3840 wide.
+
+<img src="docs/screenshots/home-inventory-1440.png" width="900" alt="Home Inventory at 1440 wide">
+
+<img src="docs/screenshots/home-inventory-3840.png" width="900" alt="Home Inventory at 3840 wide">
+
 ## Features
 
 ### Rooms, furniture and boxes as a tree
