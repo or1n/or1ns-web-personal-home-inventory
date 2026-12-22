@@ -31,6 +31,14 @@ All screenshots use the built-in example profile "jane-doe": a made-up flat with
 
 Know where everything is without searching. Open http://localhost:8780/home-inventory/ (the Personal suite; `Start Home Inventory.cmd` starts it).
 
+## Screenshots
+
+Dark theme, menu on the left, 1440 x 900. Demo profile jane-doe only; example email addresses are covered with black boxes.
+
+Home Inventory: rooms and things of the demo profile jane-doe.
+
+<img src="docs/screenshots/home-inventory.png" width="900" alt="Home Inventory">
+
 ## Features
 
 ### Rooms, furniture and boxes as a tree
