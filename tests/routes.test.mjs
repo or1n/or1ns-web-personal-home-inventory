@@ -24,7 +24,11 @@ before(async () => {
   // the example profile is written in the background: wait until it is listed (up to 10 s), not a fixed pause
   for (let i = 0; i < 100; i++) {
     const r = await fetch(`${base}/api/profiles`, { headers: H }).then((x) => x.json()).catch(() => null);
-    if (r && Array.isArray(r.profiles) && r.profiles.includes("jane-doe")) break;
+    // the example profile is listed before all its rows are written: wait for the rows too
+    if (r && Array.isArray(r.profiles) && r.profiles.includes("jane-doe")) {
+      const t = await fetch(`${base}/api/tree?profile=jane-doe`, { headers: H }).then((x) => x.json()).catch(() => null);
+      if (t && t.nodes?.length >= 10 && t.items >= 15) break;
+    }
     await new Promise((ok) => setTimeout(ok, 100));
   }
 });
