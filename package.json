@@ -1,1 +1,1 @@
-{ "name": "home-inventory", "private": true, "type": "module", "scripts": { "test": "node --test tests/" } }
+{ "name": "home-inventory", "private": true, "license": "Apache-2.0", "type": "module", "scripts": { "test": "node --test tests/" } }
