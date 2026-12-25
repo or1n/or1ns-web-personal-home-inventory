@@ -5,6 +5,7 @@ import { toast, initFeedback } from "/shared/js/feedback.mjs";
 import { startLoad } from "/shared/js/loader.mjs";
 import { emptyState, errorBanner } from "/shared/js/data-states.mjs";
 import { qrMatrix, qrPath } from "/shared/js/qr.mjs";
+import { holds } from "./holds.mjs";
 import { roomView } from "./room3d.mjs";
 import { call, profile, photoUrl, getProfiles, makeProfile, uploadPhoto } from "./api.mjs";
 import { t as tl, locale } from "./i18n.mjs";
@@ -34,10 +35,23 @@ function flat() {
 const pathText = (id) => { const m = by(), out = []; for (let n = m.get(id), g = 0; n && g < 50; n = m.get(n.parent), g++) out.unshift(n.name); return out.join(" › "); };
 
 async function loadTree() { const t = await call("GET", "tree"); S.nodes = t.nodes; S.itemsTotal = t.items; }
+// Only the newest selection and search are shown: a slow answer for an earlier one is dropped.
+let loading = 0, searching = 0;
 async function loadDetail() {
+  const turn = ++loading;
   S.detail = null;
   if (!S.sel || !by().has(S.sel)) { S.sel = null; return; }
-  S.detail = await call("GET", `nodes/${S.sel}`);
+  const detail = await call("GET", `nodes/${S.sel}`);
+  if (turn === loading) S.detail = detail;
+}
+async function loadMore() {
+  const d = S.detail;
+  try {
+    const next = (await call("GET", `nodes/${d.node.id}?cursor=${encodeURIComponent(d.contents.next_cursor)}`)).contents;
+    if (S.detail !== d) return;
+    d.contents = { ...next, items: [...d.contents.items, ...next.items] };
+  } catch (e) { fail(e, tl("loadMore")); }
+  render();
 }
 async function refresh({ sorter = false } = {}) {
   try { await loadTree(); await loadDetail(); if (sorter || S.tab === "sorter") S.misplaced = (await call("GET", "misplaced")).misplaced; S.error = null; }
@@ -58,9 +72,13 @@ const labelAddress = (id) => { const u = new URL(location.origin + location.path
 // ---- search --------------------------------------------------------------------------------------
 function onSearch(e) {
   S.q = e.target.value;
+  const turn = ++searching;
   later("search", 200, async () => {
     if (!S.q.trim()) { S.results = null; return render(); }
-    try { S.results = (await call("GET", `search?q=${encodeURIComponent(S.q)}`)).results; } catch (err) { S.results = []; fail(err, "Search"); }
+    let results = [];
+    try { results = (await call("GET", `search?q=${encodeURIComponent(S.q)}`)).results; } catch (err) { if (turn === searching) fail(err, "Search"); }
+    if (turn !== searching) return;
+    S.results = results;
     render();
   });
 }
@@ -77,12 +95,15 @@ function newNode(parent) {
 }
 function editNode(n) {
   S.edit = { type: "node", mode: "edit", id: n.id, draft: { name: n.name, kind: n.kind, parent: n.parent ?? "", location: n.location, tags: n.tags.join(", "), purpose: n.purpose.join(", "), note: n.note || "", photo: n.photo } };
-  render();
+  S.tab = "places"; render();
 }
 function newItem(node) { S.edit = { type: "item", mode: "new", draft: { name: "", qty: 1, node: node ?? S.sel ?? "", tags: "", note: "", photo: null } }; S.suggest = []; S.tab = "places"; render(); }
-function editItem(it) { S.edit = { type: "item", mode: "edit", id: it.id, draft: { name: it.name, qty: it.qty, node: it.node, tags: it.tags.join(", "), note: it.note || "", photo: it.photo } }; S.suggest = []; render(); }
+function editItem(it) { S.edit = { type: "item", mode: "edit", id: it.id, draft: { name: it.name, qty: it.qty, node: it.node, tags: it.tags.join(", "), note: it.note || "", photo: it.photo } }; S.suggest = []; S.tab = "places"; render(); }
 
+let saving = false;
 async function save() {
+  if (saving) return;
+  saving = true;
   const { type, mode, id, draft } = S.edit, d = { ...draft };
   status(tl("saving"));
   try {
@@ -98,6 +119,7 @@ async function save() {
     }
     S.edit = null; await refresh(); status(tl("saved") + " " + new Date().toLocaleTimeString(locale()));
   } catch (e) { fail(e, "Not saved"); }
+  finally { saving = false; render(); }
 }
 async function pickPhoto(e) {
   const file = e.target.files?.[0]; if (!file) return;
@@ -189,7 +211,7 @@ function detailView() {
           ${n.kind !== "container" ? html`<button class="btn btn--sm" type="button" @click=${() => newNode(n.id)}>+ ${n.kind === "room" ? tl("furnitureOrBox") : tl("boxOrShelf")} ${tl("here")}</button>` : html`<button class="btn btn--sm" type="button" @click=${() => newNode(n.id)}>${tl("boxInside")}</button>`}
           <button class="btn btn--sm btn--ghost" type="button" @click=${() => editNode(n)}>${tl("edit")}</button>
           <button class="btn btn--sm btn--ghost" type="button" @click=${() => { S.labelFor = n.id; render(); }}>${tl("labelWithQr")}</button>
-          <button class="btn btn--sm btn--danger" type="button" @click=${() => remove("node", n.id, n.name, d.children.length || c.total ? tl("itHolds", { places: d.children.length, things: c.total }) : "")}>${tl("delete")}</button></div></div></div>
+          <button class="btn btn--sm btn--danger" type="button" @click=${() => remove("node", n.id, n.name, d.children.length || c.total ? tl("itHolds", holds(S.nodes, n.id)) : "")}>${tl("delete")}</button></div></div></div>
     ${d.children.length ? html`<h3>${tl("inside")}</h3><div class="sub">${d.children.map((k) => html`<button class="sub__card" type="button" @click=${() => select(k.id)}>${thumb(k.photo, k.name)}<span>${KIND[k.kind]} ${k.name}</span><span class="badge badge--sm">${k.total}</span></button>`)}</div>` : nothing}
     <h3>${tl("whatIsIn")} ${n.name} ${c.total ? html`<span class="muted small">(${c.total})</span>` : nothing}</h3>
     ${c.items.length ? html`
@@ -199,7 +221,7 @@ function detailView() {
       <ul class="items">${repeat(c.items, (i) => i.id, (i) => html`<li class="item"><input type="checkbox" aria-label=${tl("selectName", { name: i.name })} .checked=${S.picked.has(i.id)} @change=${() => togglePick(i.id)}>${thumb(i.photo, i.name)}
         <div class="item__main"><div class="item__name">${i.name}${i.qty > 1 ? html` <span class="badge badge--sm">× ${i.qty}</span>` : nothing}</div><div class="chips">${i.tags.map((t) => html`<span class="chip chip--pill chip--tag">${t}</span>`)}</div>${i.note ? html`<div class="small muted">${i.note}</div>` : nothing}</div>
         <div class="item__actions"><button class="btn btn--sm btn--ghost" type="button" @click=${() => editItem(i)}>${tl("edit")}</button><button class="btn btn--sm btn--danger" type="button" aria-label=${tl("deleteNameLabel", { name: i.name })} @click=${() => remove("item", i.id, i.name)}>✕</button></div></li>`)}</ul>
-      ${c.next_cursor ? html`<p class="small muted">${tl("showingTheFirst")} ${c.items.length} of ${c.total} ${tl("thingsHere")}</p>` : nothing}`
+      ${c.next_cursor ? html`<p class="small muted">${tl("showingTheFirst")} ${c.items.length} of ${c.total} ${tl("thingsHere")} <button class="btn btn--sm" type="button" @click=${loadMore}>${tl("loadMore")}</button></p>` : nothing}`
       : emptyState({ kind: "none", what: tl("thingsHere2"), hint: tl("pressThingToAddWhat") })}
   </section>`;
 }
@@ -253,6 +275,7 @@ function render() {
     <section class="ui-card ui-card--pad no-print"><div class="cluster"><label class="field grow"><span class="field__label">${tl("whereIsMy")}</span><input id="q" class="input" type="search" placeholder="${tl("typeAThingOrA")}" .value=${S.q} @input=${onSearch} autocomplete="off"></label>
       <div class="tabs-bar" role="group" aria-label="${tl("views")}">${tabs.map(([k, n]) => html`<button class="btn btn--sm" type="button" aria-pressed=${S.tab === k ? "true" : "false"} @click=${async () => { S.tab = k; if (k === "sorter" && !S.misplaced) await refresh({ sorter: true }); else render(); }}>${n}</button>`)}</div></div>
       <p class="small muted">${S.nodes.length} ${tl("places2")} ${S.itemsTotal} ${tl("things")}${profile !== "main" ? ` · ${tl("profileName", { name: profile })}` : ""}</p></section>
+    ${profile === "jane-doe" ? html`<section class="ui-card ui-card--pad no-print"><div class="cluster"><p class="grow">${tl("exampleProfile")}</p><button class="btn btn--primary btn--sm" type="button" @click=${() => goProfile("main")}>${tl("startMyOwn")}</button></div></section>` : nothing}
     ${S.error ? errorBanner({ message: tl("couldNotLoad"), error: S.error, onRetry: () => refresh() }) : nothing}
     <div class=${printing ? "no-print" : ""}>${resultsView()}</div>
     ${labelNode ? html`<section class="ui-card ui-card--pad" aria-label="${tl("label")}"><div class="cluster no-print"><h2 class="grow">${tl("labelFor")} ${labelNode.name}</h2><button class="btn btn--primary btn--sm" type="button" @click=${() => print()}>${tl("print")}</button><button class="btn btn--ghost btn--sm" type="button" @click=${() => { S.labelFor = null; render(); }}>${tl("close")}</button></div>${labelCard(labelNode)}</section>` : nothing}
@@ -263,15 +286,15 @@ function render() {
 }
 
 // ---- start ---------------------------------------------------------------------------------------
+const goProfile = (name) => { const u = new URL(location.href); u.searchParams.delete("box"); u.searchParams.set("profile", name); location.href = u.href; };
 async function drawProfiles() {
   const pick = /** @type {HTMLSelectElement} */ ($("#profile-pick"));
-  const go = (name) => { const u = new URL(location.href); u.searchParams.delete("box"); u.searchParams.set("profile", name); location.href = u.href; };
   try { const names = await getProfiles(); fresh(html`${names.map((n) => html`<option value=${n} ?selected=${n === profile}>${n}</option>`)}`, pick); } catch { /* the picker stays empty */ }
-  pick.addEventListener("change", () => go(pick.value));
+  pick.addEventListener("change", () => goProfile(pick.value));
   $("#profile-new").addEventListener("click", async () => {
     const name = await ask({ title: tl("newProfile"), text: tl("aProfileHasItsOwn"), input: { label: tl("name2"), value: "", placeholder: "for example my-flat" } });
     if (!name) return;
-    try { go(await makeProfile(String(name))); } catch (e) { fail(e, "Profile"); }
+    try { goProfile(await makeProfile(String(name))); } catch (e) { fail(e, "Profile"); }
   });
 }
 

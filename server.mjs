@@ -16,7 +16,7 @@ const fallbackSend = makeSend();
 /** @param {{ store?: ReturnType<typeof createStore> }} [o] */
 export function createHandler({ store = createStore() } = {}) {
   const routes = createRoutes(store);
-  seedDemo(store).catch((e) => console.error("home-inventory demo profile:", e?.message));
+  const seeded = seedDemo(store).catch((e) => console.error("home-inventory demo profile:", e?.message));
   return async function handler(req, res) {
     if (shield(req, res)) return;
     const send = req.suite?.send ?? fallbackSend;
@@ -27,6 +27,7 @@ export function createHandler({ store = createStore() } = {}) {
       let path; try { path = decodeURIComponent(url.pathname); } catch { return send(req, res, 400, { error: "Bad address" }); }
       if (path.includes("\0") || path.split("/").includes("..")) return send(req, res, 400, { error: "Bad address" });
       if (path.startsWith("/api/")) {
+        await seeded;
         if (await routes.dispatch(req, res, path, { send, url })) return;
         return send(req, res, 404, { error: "Not found" });
       }
@@ -36,6 +37,7 @@ export function createHandler({ store = createStore() } = {}) {
       if (/^(lib|tests|docs|data)\//.test(rel) || /^(server\.mjs|package(-lock)?\.json|VERSION|LICENSE|README\.md)$/.test(rel) || /^Start /.test(rel)) return send(req, res, 404, "Not found", "text/plain; charset=utf-8");
       return await serveAppFile(req, res, ROOT, rel, SHARED);
     } catch (e) {
+      if (e?.code === "ENOENT") return send(req, res, 404, "Not found", "text/plain; charset=utf-8");
       req.suite?.log?.error?.(`${req.method} ${req.url} failed`, { src: "home-inventory", err: e });
       return send(req, res, e?.status || 500, { error: e?.status ? e.message : "Something went wrong on the server; it is in the log." });
     }
