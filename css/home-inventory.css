@@ -1,13 +1,10 @@
 /* Home Inventory: only what is its own; buttons, fields, tabs, badges and tiles come from the shared design system. */
 .stack-lg { display: grid; gap: var(--space-3, 1rem); padding: var(--space-3, 1rem); min-width: 0; }
-.muted { opacity: .7; } .small { font-size: .85rem; }
-.grow { flex: 1 1 14rem; min-width: 0; }
 .tabs-bar { display: flex; flex-wrap: wrap; gap: .35rem; }
 .tabs-bar .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .layout { display: grid; gap: var(--space-3, 1rem); grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr); align-items: start; }
 @media (max-width: 52rem) { .layout { grid-template-columns: minmax(0, 1fr); } }
 
-.detail-col { display: grid; gap: var(--space-3, 1rem); min-width: 0; }
 .tree { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .tree__row { display: flex; align-items: center; gap: .4rem; width: 100%; padding: .3rem .5rem .3rem calc(.5rem + var(--depth, 0) * 1.1rem); border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tree__row:hover { background: color-mix(in srgb, currentColor 8%, transparent); }

@@ -17,9 +17,19 @@ export function roomView(p) {
     if (e.target.closest("button.cube")) return;
     const start = e.clientX, from = p.rot, el = e.currentTarget;
     el.setPointerCapture(e.pointerId);
-    const move = (m) => p.onRot(from + (m.clientX - start) * 0.4);
-    const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); };
-    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up);
+    const floor = el.querySelector(".floor");
+    let deg = from, frame = 0;
+    const move = (m) => {
+      deg = from + (m.clientX - start) * 0.4;
+      frame ||= requestAnimationFrame(() => { frame = 0; floor.style.setProperty("--rot", `${Math.round(deg)}deg`); });
+    };
+    const up = () => {
+      for (const [type, fn] of done) el.removeEventListener(type, fn);
+      cancelAnimationFrame(frame);
+      if (deg !== from) p.onRot(deg);
+    };
+    const done = [["pointermove", move], ["pointerup", up], ["pointercancel", up]];
+    for (const [type, fn] of done) el.addEventListener(type, fn);
   };
   return html`<div class="cluster no-print" role="group" aria-label="${tl("rooms")}">
       ${rooms.map((r) => html`<button class="btn btn--sm" type="button" aria-pressed=${r.id === room.id ? "true" : "false"} @click=${() => p.onRoom(r.id)}>⌂ ${r.name} <span class="muted">${r.total}</span></button>`)}

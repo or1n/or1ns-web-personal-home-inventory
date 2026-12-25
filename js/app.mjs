@@ -76,7 +76,7 @@ function onSearch(e) {
   later("search", 200, async () => {
     if (!S.q.trim()) { S.results = null; return render(); }
     let results = [];
-    try { results = (await call("GET", `search?q=${encodeURIComponent(S.q)}`)).results; } catch (err) { if (turn === searching) fail(err, "Search"); }
+    try { results = (await call("GET", `search?q=${encodeURIComponent(S.q)}`)).results; } catch (err) { if (turn === searching) fail(err, tl("failSearch")); }
     if (turn !== searching) return;
     S.results = results;
     render();
@@ -118,14 +118,14 @@ async function save() {
       S.sel = r.item.node;
     }
     S.edit = null; await refresh(); status(tl("saved") + " " + new Date().toLocaleTimeString(locale()));
-  } catch (e) { fail(e, "Not saved"); }
+  } catch (e) { fail(e, tl("failSave")); }
   finally { saving = false; render(); }
 }
 async function pickPhoto(e) {
   const file = e.target.files?.[0]; if (!file) return;
   status(tl("pictureChecking"));
   try { S.edit.draft.photo = await uploadPhoto(file, (t) => status(tl("picture") + " " + t)); status(tl("pictureReadySaveToKeep")); }
-  catch (err) { fail(err, "Picture"); }
+  catch (err) { fail(err, tl("failPicture")); }
   render();
 }
 function onDraft(field) { return (e) => { S.edit.draft[field] = e.target.value; if (S.edit.type === "item" && (field === "name" || field === "tags") && S.edit.mode === "new") later("suggest", 250, suggestNow); }; }
@@ -138,8 +138,8 @@ async function suggestNow() {
 function formView() {
   const e = S.edit, d = e.draft, isNode = e.type === "node";
   const field = (label, f, extra = "") => html`<label class="field ${extra}"><span class="field__label">${label}</span><input class="input" .value=${d[f]} @input=${onDraft(f)} maxlength="120"></label>`;
-  return html`<form class="ui-card ui-card--pad" @submit=${(ev) => { ev.preventDefault(); save(); }} aria-label=${isNode ? "Place form" : "Thing form"}>
-    <h2>${e.mode === "new" ? "Add" : "Change"} ${isNode ? "a place" : "a thing"}</h2>
+  return html`<form class="ui-card ui-card--pad" @submit=${(ev) => { ev.preventDefault(); save(); }} aria-label=${tl(isNode ? "formPlace" : "formThing")}>
+    <h2>${tl(e.mode === "new" ? (isNode ? "addPlace" : "addThing") : isNode ? "changePlace" : "changeThing")}</h2>
     <div class="form">
       <label class="field"><span class="field__label">${tl("name")}</span><input class="input" required maxlength="80" .value=${d.name} @input=${onDraft("name")} autofocus></label>
       ${isNode ? html`
@@ -147,13 +147,13 @@ function formView() {
           ${Object.entries(KIND_NAME).map(([k, n]) => html`<option value=${k} ?selected=${d.kind === k}>${n}${k === "container" ? ` (${tl("shelfDrawerBox")})` : ""}</option>`)}</select></label>
         ${d.kind === "room" ? nothing : html`<label class="field"><span class="field__label">${tl("whereIsIt")}</span><select class="select" required @change=${onDraft("parent")}>
           <option value="">${tl("choose")}</option>${placeOptions((n) => n.id !== e.id && (d.kind !== "furniture" || n.kind !== "container"), d.parent)}</select></label>`}
-        ${field("Position (for example top shelf, left)", "location")}
-        ${field("Tags (comma separated)", "tags")}
-        ${field("What it is for (cables, tools, documents…)", "purpose")}`
+        ${field(tl("positionHint"), "location")}
+        ${field(tl("tagsComma"), "tags")}
+        ${field(tl("purposeHint"), "purpose")}`
       : html`
         <label class="field"><span class="field__label">${tl("count")}</span><input class="input" type="number" min="1" max="9999" step="1" .value=${String(d.qty)} @input=${onDraft("qty")}></label>
         <label class="field"><span class="field__label">${tl("whereIsIt")}</span><select class="select" required @change=${onDraft("node")}><option value="">${tl("choose")}</option>${placeOptions(() => true, d.node)}</select></label>
-        ${field("Tags (comma separated)", "tags")}`}
+        ${field(tl("tagsComma"), "tags")}`}
       <label class="field wide"><span class="field__label">${tl("note")}</span><textarea class="input" rows="2" maxlength="500" .value=${d.note} @input=${onDraft("note")}></textarea></label>
       <div class="field wide"><span class="field__label">${tl("photoPngJpegOrWebp")}</span>
         <div class="cluster">${d.photo ? html`<img class="photo photo--sm" alt="${tl("photo")}" width="48" height="36" src=${photoUrl(d.photo)}>` : nothing}
@@ -175,12 +175,12 @@ async function remove(kind, id, name, extra = "") {
     toast(kind === "node" ? tl("deletedPlaces", { name, places: r.removedPlaces, things: r.removedThings }) : tl("deleted", { name }), { tone: "good" });
     if (kind === "node") S.sel = by().get(id)?.parent ?? null;
     await refresh();
-  } catch (e) { fail(e, "Delete"); }
+  } catch (e) { fail(e, tl("failDelete")); }
 }
 async function moveTo(items, nodes, to, label) {
   status(tl("moving"));
   try { const r = await call("POST", "move", { items, nodes, to }); toast(tl("movedTo", { label, path: r.path.map((p) => p.name).join(" › ") }), { tone: "good" }); S.picked = new Set(); await refresh(); status(tl("moved")); }
-  catch (e) { fail(e, "Move"); }
+  catch (e) { fail(e, tl("failMove")); }
 }
 const togglePick = (id) => { S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id); render(); };
 
@@ -215,9 +215,9 @@ function detailView() {
     ${d.children.length ? html`<h3>${tl("inside")}</h3><div class="sub">${d.children.map((k) => html`<button class="sub__card" type="button" @click=${() => select(k.id)}>${thumb(k.photo, k.name)}<span>${KIND[k.kind]} ${k.name}</span><span class="badge badge--sm">${k.total}</span></button>`)}</div>` : nothing}
     <h3>${tl("whatIsIn")} ${n.name} ${c.total ? html`<span class="muted small">(${c.total})</span>` : nothing}</h3>
     ${c.items.length ? html`
-      <div class="cluster no-print"><span class="small muted">${S.picked.size ? `${S.picked.size} selected` : "Tick things to move them together"}</span>
+      <div class="cluster no-print"><span class="small muted">${S.picked.size ? tl("nSelected", { n: S.picked.size }) : tl("tickToMove")}</span>
         <select class="select" id="move-to" aria-label="${tl("moveTheTickedThingsTo")}" ?disabled=${!S.picked.size}><option value="">${tl("moveTo")}</option>${targets}</select>
-        <button class="btn btn--sm" type="button" ?disabled=${!S.picked.size} @click=${() => { const to = $("#move-to").value; if (!to) return toast(tl("chooseWhereToMoveThem"), { tone: "warn" }); moveTo([...S.picked], [], to, `${S.picked.size} things`); }}>${tl("move")}</button></div>
+        <button class="btn btn--sm" type="button" ?disabled=${!S.picked.size} @click=${() => { const to = $("#move-to").value; if (!to) return toast(tl("chooseWhereToMoveThem"), { tone: "warn" }); moveTo([...S.picked], [], to, tl("nThings", { n: S.picked.size })); }}>${tl("move")}</button></div>
       <ul class="items">${repeat(c.items, (i) => i.id, (i) => html`<li class="item"><input type="checkbox" aria-label=${tl("selectName", { name: i.name })} .checked=${S.picked.has(i.id)} @change=${() => togglePick(i.id)}>${thumb(i.photo, i.name)}
         <div class="item__main"><div class="item__name">${i.name}${i.qty > 1 ? html` <span class="badge badge--sm">× ${i.qty}</span>` : nothing}</div><div class="chips">${i.tags.map((t) => html`<span class="chip chip--pill chip--tag">${t}</span>`)}</div>${i.note ? html`<div class="small muted">${i.note}</div>` : nothing}</div>
         <div class="item__actions"><button class="btn btn--sm btn--ghost" type="button" @click=${() => editItem(i)}>${tl("edit")}</button><button class="btn btn--sm btn--danger" type="button" aria-label=${tl("deleteNameLabel", { name: i.name })} @click=${() => remove("item", i.id, i.name)}>✕</button></div></li>`)}</ul>
@@ -229,8 +229,8 @@ function detailView() {
 function resultsView() {
   if (S.results === null) return nothing;
   return html`<section class="ui-card ui-card--pad" aria-label="${tl("searchResults")}"><h2>${tl("whereIs")}${S.q}”?</h2>
-    ${S.results.length ? html`<ul class="results">${S.results.map((r) => html`<li class="result">${thumb(r.photo, r.name)}<div><b>${r.name}</b>${r.qty > 1 ? html` <span class="badge badge--sm">× ${r.qty}</span>` : nothing} <span class="badge badge--sm badge--muted">${r.type === "item" ? "thing" : KIND_NAME[r.type]}</span><div class="path">${r.path.map((p) => p.name).join(" › ")}</div></div>
-      <button class="btn btn--sm" type="button" @click=${() => { S.results = null; S.q = ""; const i = $("#q"); if (i) i.value = ""; select(r.node); }}>${tl("open")} ${r.type === "item" ? "its place" : "it"}</button></li>`)}</ul>`
+    ${S.results.length ? html`<ul class="results">${S.results.map((r) => html`<li class="result">${thumb(r.photo, r.name)}<div><b>${r.name}</b>${r.qty > 1 ? html` <span class="badge badge--sm">× ${r.qty}</span>` : nothing} <span class="badge badge--sm badge--muted">${r.type === "item" ? tl("thingWord") : KIND_NAME[r.type]}</span><div class="path">${r.path.map((p) => p.name).join(" › ")}</div></div>
+      <button class="btn btn--sm" type="button" @click=${() => { S.results = null; S.q = ""; const i = $("#q"); if (i) i.value = ""; select(r.node); }}>${tl("open")} ${r.type === "item" ? tl("openPlace") : tl("openIt")}</button></li>`)}</ul>`
       : emptyState({ kind: "filtered", what: tl("thingsOrPlaces") })}</section>`;
 }
 
@@ -245,10 +245,17 @@ function sorterView() {
       : emptyState({ kind: "none", what: tl("misplacedThings"), hint: tl("everythingWithAClearFit") })}</section>`;
 }
 
+const qrCache = new Map();
+/** The QR matrix of an address, worked out once. */
+function qrOf(address) {
+  let m = qrCache.get(address);
+  if (!m) qrCache.set(address, (m = qrMatrix(address)));
+  return m;
+}
 function labelCard(n) {
-  let m; try { m = qrMatrix(labelAddress(n.id)); } catch (e) { return html`<div class="label"><p>${tl("cannotMakeAQrCode")} ${e.message}</p></div>`; }
+  let m; try { m = qrOf(labelAddress(n.id)); } catch (e) { return html`<div class="label"><p>${tl("cannotMakeAQrCode")} ${e.message}</p></div>`; }
   const dim = m.size + 4;
-  return html`<div class="label"><svg viewBox=${`-2 -2 ${dim} ${dim}`} role="img" aria-label=${`QR code for ${n.name}`} shape-rendering="crispEdges"><rect x="-2" y="-2" width=${dim} height=${dim} fill="#fff"></rect><path d=${qrPath(m)} fill="#000"></path></svg>
+  return html`<div class="label"><svg viewBox=${`-2 -2 ${dim} ${dim}`} role="img" aria-label=${tl("qrFor", { name: n.name })} shape-rendering="crispEdges"><rect x="-2" y="-2" width=${dim} height=${dim} fill="#fff"></rect><path d=${qrPath(m)} fill="#000"></path></svg>
     <div><div class="label__name">${n.name}</div><div class="label__path">${pathText(n.id)}</div>${n.purpose.length ? html`<div class="label__path">${tl("for")} ${n.purpose.join(", ")}</div>` : nothing}<div class="label__id">${tl("scanToOpen")} ${n.id}</div></div></div>`;
 }
 function labelsView() {
@@ -270,7 +277,7 @@ function render() {
   const app = $("#app");
   const printing = S.tab === "labels" || !!S.labelFor;
   const labelNode = S.labelFor ? S.nodes.find((n) => n.id === S.labelFor) : null;
-  const tabs = [["places", "Places"], ["sorter", "Chest sorter"], ["labels", "Labels"], ["3d", "3D view"]];
+  const tabs = [["places", tl("tabPlaces")], ["sorter", tl("tabSorter")], ["labels", tl("tabLabels")], ["3d", tl("tab3d")]];
   draw(html`
     <section class="ui-card ui-card--pad no-print"><div class="cluster"><label class="field grow"><span class="field__label">${tl("whereIsMy")}</span><input id="q" class="input" type="search" placeholder="${tl("typeAThingOrA")}" .value=${S.q} @input=${onSearch} autocomplete="off"></label>
       <div class="tabs-bar" role="group" aria-label="${tl("views")}">${tabs.map(([k, n]) => html`<button class="btn btn--sm" type="button" aria-pressed=${S.tab === k ? "true" : "false"} @click=${async () => { S.tab = k; if (k === "sorter" && !S.misplaced) await refresh({ sorter: true }); else render(); }}>${n}</button>`)}</div></div>
@@ -292,9 +299,9 @@ async function drawProfiles() {
   try { const names = await getProfiles(); fresh(html`${names.map((n) => html`<option value=${n} ?selected=${n === profile}>${n}</option>`)}`, pick); } catch { /* the picker stays empty */ }
   pick.addEventListener("change", () => goProfile(pick.value));
   $("#profile-new").addEventListener("click", async () => {
-    const name = await ask({ title: tl("newProfile"), text: tl("aProfileHasItsOwn"), input: { label: tl("name2"), value: "", placeholder: "for example my-flat" } });
+    const name = await ask({ title: tl("newProfile"), text: tl("aProfileHasItsOwn"), input: { label: tl("name2"), value: "", placeholder: tl("exampleFlat") } });
     if (!name) return;
-    try { goProfile(await makeProfile(String(name))); } catch (e) { fail(e, "Profile"); }
+    try { goProfile(await makeProfile(String(name))); } catch (e) { fail(e, tl("failProfile")); }
   });
 }
 
