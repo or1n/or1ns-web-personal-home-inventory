@@ -46,6 +46,8 @@
 .label-sheet { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); }
 .only-print { display: none; }
 @media print {
+  @page { size: A4; margin: 12mm; }
+  .label { break-inside: avoid; }
   body > *:not(.frame), .frame > .topbar, .suite-bar, .no-print { display: none !important; }
   .frame, .stack-lg, .ui-card { border: 0; padding: 0; background: #fff; max-width: none; }
   .only-print { display: block; }
