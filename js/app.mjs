@@ -7,6 +7,7 @@ import { emptyState, errorBanner } from "/shared/js/data-states.mjs";
 import { qrMatrix, qrPath } from "/shared/js/qr.mjs";
 import { holds } from "./holds.mjs";
 import { roomView } from "./room3d.mjs";
+import { createPlanPage } from "./plan-page.mjs";
 import { call, profile, photoUrl, getProfiles, makeProfile, uploadPhoto } from "./api.mjs";
 import { t as tl, locale } from "./i18n.mjs";
 
@@ -184,6 +185,8 @@ async function moveTo(items, nodes, to, label) {
 }
 const togglePick = (id) => { S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id); render(); };
 
+const planPage = createPlanPage({ nodes: () => S.nodes, openPlace: (id) => select(id), reload: loadTree, status });
+
 // ---- views ---------------------------------------------------------------------------------------
 const thumb = (photo, label) => (photo ? html`<img class="photo photo--sm" loading="lazy" decoding="async" width="48" height="36" alt=${label} src=${photoUrl(photo)}>` : html`<span class="photo-empty" aria-hidden="true">${tl("noPhoto")}</span>`);
 
@@ -277,10 +280,10 @@ function render() {
   const app = $("#app");
   const printing = S.tab === "labels" || !!S.labelFor;
   const labelNode = S.labelFor ? S.nodes.find((n) => n.id === S.labelFor) : null;
-  const tabs = [["places", tl("tabPlaces")], ["sorter", tl("tabSorter")], ["labels", tl("tabLabels")], ["3d", tl("tab3d")]];
+  const tabs = [["places", tl("tabPlaces")], ["sorter", tl("tabSorter")], ["labels", tl("tabLabels")], ["3d", tl("tab3d")], ["plan", tl("tabPlan")]];
   draw(html`
     <section class="ui-card ui-card--pad no-print"><div class="cluster"><label class="field grow"><span class="field__label">${tl("whereIsMy")}</span><input id="q" class="input" type="search" placeholder="${tl("typeAThingOrA")}" .value=${S.q} @input=${onSearch} autocomplete="off"></label>
-      <div class="tabs-bar" role="group" aria-label="${tl("views")}">${tabs.map(([k, n]) => html`<button class="btn btn--sm" type="button" aria-pressed=${S.tab === k ? "true" : "false"} @click=${async () => { S.tab = k; if (k === "sorter" && !S.misplaced) await refresh({ sorter: true }); else render(); }}>${n}</button>`)}</div></div>
+      <div class="tabs-bar" role="group" aria-label="${tl("views")}">${tabs.map(([k, n]) => html`<button class="btn btn--sm" type="button" aria-pressed=${S.tab === k ? "true" : "false"} @click=${async () => { S.tab = k; if (k === "plan") planPage.show(); if (k === "sorter" && !S.misplaced) await refresh({ sorter: true }); else render(); }}>${n}</button>`)}</div></div>
       <p class="small muted">${S.nodes.length} ${tl("places2")} ${S.itemsTotal} ${tl("things")}${profile !== "main" ? ` · ${tl("profileName", { name: profile })}` : ""}</p></section>
     ${profile === "jane-doe" ? html`<section class="ui-card ui-card--pad no-print"><div class="cluster"><p class="grow">${tl("exampleProfile")}</p><button class="btn btn--primary btn--sm" type="button" @click=${() => goProfile("main")}>${tl("startMyOwn")}</button></div></section>` : nothing}
     ${S.error ? errorBanner({ message: tl("couldNotLoad"), error: S.error, onRetry: () => refresh() }) : nothing}
@@ -289,6 +292,7 @@ function render() {
     ${S.tab === "places" ? html`<div class="layout ${labelNode ? "no-print" : ""}">${treeView()}<div class="stack-lg">${S.edit ? formView() : detailView()}</div></div>` : nothing}
     ${S.tab === "sorter" ? sorterView() : nothing}
     ${S.tab === "labels" ? labelsView() : nothing}
+    ${S.tab === "plan" ? planPage.el : nothing}
     ${S.tab === "3d" ? roomsView() : nothing}${S.tab === "3d" && S.detail ? html`<div class="stack-lg">${detailView()}</div>` : nothing}`, app);
 }
 

@@ -13,6 +13,7 @@
 - "Where is my X" search across every room and box.
 - QR labels per box, a 3D room view and photos.
 - Suggests where a new thing belongs.
+- A floor plan of your home from a DXF drawing, in 2D and turnable 3D.
 
 Screenshots use an invented flat, profile `jane-doe`; dark theme.
 
@@ -38,6 +39,7 @@ Wide screens: the same page at 1440 and 3840 wide.
 | **Chest sorter** | Tell a box what it is for (cables, tools, documents). The sorter then suggests where a new thing goes and lists things that sit in a box that does not fit while another box clearly does. |
 | **Labels with QR codes** | A label per box with a QR code that opens the page on that box, ready to print (the print view shows only the labels). |
 | **3D room view** | Each room drawn as blocks: furniture stands on the floor, boxes sit on top of what holds them and nested boxes stack. Turn it with the buttons, the arrow keys or by dragging; click a block to open its place page. |
+| **Floor plan** | Import a DXF drawing (ASCII, up to 2 MB): walls, doors, windows and rooms with their areas. 2D or 3D (drag to turn and tilt, wheel to zoom, keys, top view). Each door is open, closed or removed; wall, door and window heights are yours to set. Furniture boxes can be added, and things kept in a room or a box. Only room names, areas and shapes are taken from the drawing, and it stays in your data folder. |
 | **Photos** | PNG, JPEG or WebP, up to 2 MB. The type is read from the file's first bytes, not from what the browser says; larger pictures are made smaller in the browser first. Pictures nobody uses any more are removed. |
 | **Profiles and your own data** | A fresh clone needs no real data: with no home saved yet the page opens the example profile **jane-doe** (a made-up flat with invented things, shipped in the code). |
 
@@ -85,6 +87,7 @@ Wide screens: the same page at 1440 and 3840 wide.
 <br>
 
 - **Rules without a server or a screen.** `lib/model.mjs` holds the tree rules (no loops, furniture never inside a box), search, move and the sorter, tested alone (`tests/model.test.mjs`).
+- **Floor plan.** The DXF reader, the plan builder and the viewer are in `shared/js` (`dxf.mjs`, `floorplan-*.mjs`, no packages); `lib/plan.mjs` checks every change (`tests/plan.test.mjs`).
 - **Route table.** `lib/routes.mjs` lists every route with its method, path, size limit and body shape; the same list feeds the API docs. Every input is checked on the server, lists are paged and capped, and only declared fields leave.
 - **Storage.** `lib/store.mjs`: one versioned JSON file per profile (schema, migrations, atomic write, one backup copy a day) and a photos folder, inside the Personal user data folder. Writes run one at a time.
 - **No build step, no packages:** lit-html through `shared/js/view.mjs`, the shared loader (ring, percent, time left, what it is reading) and data states, `css/home-inventory.css` for what shared does not have.

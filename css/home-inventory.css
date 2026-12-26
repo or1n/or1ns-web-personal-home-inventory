@@ -38,6 +38,16 @@
 .path { font-size: .85rem; opacity: .8; overflow-wrap: anywhere; }
 
 
+/* Floor plan tab: where the viewer and the panels go (the viewer itself is shared/design/components-floorplan.css). */
+.plan-layout { display: grid; gap: var(--space-3, 1rem); grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); align-items: start; }
+@media (max-width: 60rem) { .plan-layout { grid-template-columns: minmax(0, 1fr); } }
+.plan-side { display: grid; gap: var(--space-3, 1rem); }
+.plan-pick { width: 100%; display: flex; gap: .5rem; align-items: center; text-align: left; }
+.plan-pick[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); }
+.plan-detail { display: grid; gap: .4rem; }
+.plan-fields { display: grid; gap: .5rem; grid-template-columns: 1fr 1fr; align-items: end; }
+.plan-wide { grid-column: 1 / -1; }
+
 /* Label: shown on screen as a card, and alone on paper. */
 .label { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; align-items: center; padding: .8rem; border: 2px solid #000; border-radius: 8px; background: #fff; color: #000; break-inside: avoid; }
 .label svg { width: 9rem; height: 9rem; display: block; }
